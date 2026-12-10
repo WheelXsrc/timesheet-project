@@ -1,0 +1,35 @@
+services:
+    mysqldb:
+        image: mysql:latest
+        restart: unless-stopped
+        environment:
+            MYSQL_ROOT_PASSWORD: pass
+            MYSQL_DATABASE: timesheetdb
+        ports:
+            - 3306:3306
+        volumes:
+            - timesheetvol:/var/lib/mysql
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-ppass"]
+            interval: 5s
+            timeout: 5s
+            retries: 40
+
+    timesheet:
+        depends_on:
+            mysqldb:
+                condition: service_healthy
+        image: timesheet-mokaddemmohamed-4ssa5:latest
+        restart: no
+        ports:
+            - 8082:8082
+        environment:
+            SPRING_DATASOURCE_URL: jdbc:mysql://mysqldb:3306/timesheetdb?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+            SPRING_DATASOURCE_USERNAME: root
+            SPRING_DATASOURCE_PASSWORD: pass
+        stdin_open: true
+        tty: true
+
+volumes:
+    timesheetvol:
+        name: timesheetvol
